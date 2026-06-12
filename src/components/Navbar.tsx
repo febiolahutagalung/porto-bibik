@@ -2,153 +2,195 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const navLinks = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Skills", href: "#skills" },
-  { label: "Projects", href: "#projects" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home",     href: "/" },
+  { label: "About",    href: "/about" },
+  { label: "Skills",   href: "/skills" },
+  { label: "Projects", href: "/projects" },
+  { label: "Contact",  href: "/contact" },
 ];
 
+// Amber + off-white palette
+const AMBER  = "#F59E0B";
+const AMBER_DIM = "rgba(245,158,11,0.18)";
+
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
+  const pathname  = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
+  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
+  // Avoid hydration mismatch
+  useEffect(() => setMounted(true), []);
 
-      // Active section detection
-      const sections = ["home", "about", "skills", "projects", "contact"];
-      for (const section of sections.reverse()) {
-        const el = document.getElementById(section);
-        if (el && window.scrollY >= el.offsetTop - 100) {
-          setActiveSection(section);
-          break;
-        }
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <>
-      <motion.nav
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? "bg-[#0F0F0F]/90 backdrop-blur-xl border-b border-white/5 py-3"
-            : "py-5"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+      {/* ── Floating pill ── */}
+      <div className="fixed top-5 left-0 right-0 z-50 flex justify-center pointer-events-none px-4">
+        <motion.nav
+          initial={{ opacity: 0, y: -20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0,   scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
+          className="pointer-events-auto flex items-center gap-1 px-3 py-2"
+          style={{
+            background: "rgba(12, 12, 14, 0.82)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.09)",
+            borderRadius: 9999,
+            boxShadow:
+              "0 4px 32px rgba(0,0,0,0.45), 0 0 0 1px rgba(245,158,11,0.06) inset",
+          }}
+        >
           {/* Logo */}
-          <motion.a
-            href="#home"
-            className="font-poppins font-black text-xl"
-            whileHover={{ scale: 1.05 }}
+          <Link
+            href="/"
+            className="font-poppins font-black text-base tracking-tight mr-3 px-3 py-1.5 rounded-full transition-colors"
+            style={{ color: "#FEFCE8" }}
           >
-            <span className="gradient-text">Dev</span>
-            <span className="text-white">.</span>
-          </motion.a>
+            Dev<span style={{ color: AMBER }}>.</span>
+          </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className={`text-sm font-medium transition-all duration-200 relative group ${
-                  activeSection === link.href.replace("#", "")
-                    ? "text-purple-400"
-                    : "text-gray-400 hover:text-white"
-                }`}
-              >
-                {link.label}
-                <span
-                  className={`absolute -bottom-1 left-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300 ${
-                    activeSection === link.href.replace("#", "")
-                      ? "w-full"
-                      : "w-0 group-hover:w-full"
-                  }`}
-                />
-              </a>
-            ))}
+          {/* Divider */}
+          <span
+            className="hidden md:block h-4 w-px opacity-20 mr-1"
+            style={{ background: "#FEFCE8" }}
+          />
+
+          {/* Desktop links */}
+          <div className="hidden md:flex items-center gap-0.5">
+            {navLinks.map((link) => {
+              const active = mounted && isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="relative px-4 py-1.5 rounded-full text-sm font-medium transition-colors duration-200"
+                  style={{ color: active ? "#0c0c0e" : "rgba(254,252,232,0.6)" }}
+                >
+                  {/* Active pill bg */}
+                  {active && (
+                    <motion.span
+                      layoutId="active-pill"
+                      className="absolute inset-0 rounded-full"
+                      style={{ background: AMBER }}
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
+                </Link>
+              );
+            })}
           </div>
 
-          {/* CTA */}
-          <motion.a
-            href="#contact"
-            className="hidden md:flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:opacity-90 transition-opacity"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            Hire Me 🚀
-          </motion.a>
+          {/* Divider */}
+          <span
+            className="hidden md:block h-4 w-px opacity-20 ml-1"
+            style={{ background: "#FEFCE8" }}
+          />
 
-          {/* Mobile Burger */}
+          {/* Hire Me CTA */}
+          <Link
+            href="/contact"
+            className="hidden md:inline-flex items-center text-xs font-bold ml-2 px-4 py-1.5 rounded-full transition-all duration-200 tracking-wide"
+            style={{
+              background: AMBER_DIM,
+              color: AMBER,
+              border: `1px solid rgba(245,158,11,0.3)`,
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.background = AMBER;
+              (e.currentTarget as HTMLElement).style.color = "#0c0c0e";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.background = AMBER_DIM;
+              (e.currentTarget as HTMLElement).style.color = AMBER;
+            }}
+          >
+            Hire Me
+          </Link>
+
+          {/* Mobile hamburger */}
           <button
-            className="md:hidden flex flex-col gap-1.5 p-2"
+            className="md:hidden flex flex-col justify-center items-center gap-[5px] w-9 h-9 rounded-full ml-1"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle menu"
+            style={{ background: mobileOpen ? AMBER_DIM : "transparent" }}
           >
             <motion.span
-              animate={mobileOpen ? { rotate: 45, y: 8 } : { rotate: 0, y: 0 }}
-              className="block w-6 h-0.5 bg-white rounded-full origin-center"
+              animate={mobileOpen ? { rotate: 45, y: 5 } : { rotate: 0, y: 0 }}
+              className="block w-4 h-[1.5px] rounded-full"
+              style={{ background: "#FEFCE8" }}
             />
             <motion.span
-              animate={mobileOpen ? { opacity: 0 } : { opacity: 1 }}
-              className="block w-6 h-0.5 bg-white rounded-full"
+              animate={{ opacity: mobileOpen ? 0 : 1 }}
+              className="block w-4 h-[1.5px] rounded-full"
+              style={{ background: "#FEFCE8" }}
             />
             <motion.span
-              animate={
-                mobileOpen ? { rotate: -45, y: -8 } : { rotate: 0, y: 0 }
-              }
-              className="block w-6 h-0.5 bg-white rounded-full origin-center"
+              animate={mobileOpen ? { rotate: -45, y: -5 } : { rotate: 0, y: 0 }}
+              className="block w-4 h-[1.5px] rounded-full"
+              style={{ background: "#FEFCE8" }}
             />
           </button>
-        </div>
-      </motion.nav>
+        </motion.nav>
+      </div>
 
-      {/* Mobile Menu */}
+      {/* ── Mobile overlay ── */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, x: "100%" }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: "100%" }}
-            transition={{ type: "spring", damping: 25 }}
-            className="fixed inset-0 z-40 bg-[#0F0F0F]/98 backdrop-blur-xl flex flex-col items-center justify-center gap-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3"
+            style={{
+              background: "rgba(10,10,12,0.96)",
+              backdropFilter: "blur(24px)",
+            }}
+            onClick={() => setMobileOpen(false)}
           >
-            {navLinks.map((link, i) => (
-              <motion.a
-                key={link.href}
-                href={link.href}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
-                onClick={() => setMobileOpen(false)}
-                className="text-3xl font-poppins font-bold text-white hover:gradient-text transition-all"
-              >
-                {link.label}
-              </motion.a>
-            ))}
-            <motion.a
-              href="#contact"
-              initial={{ opacity: 0, y: 20 }}
+            {navLinks.map((link, i) => {
+              const active = mounted && isActive(link.href);
+              return (
+                <motion.div
+                  key={link.href}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                >
+                  <Link
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="text-3xl font-poppins font-black transition-colors"
+                    style={{ color: active ? AMBER : "rgba(254,252,232,0.7)" }}
+                  >
+                    {link.label}
+                  </Link>
+                </motion.div>
+              );
+            })}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              onClick={() => setMobileOpen(false)}
-              className="mt-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold px-8 py-3 rounded-full text-lg"
+              transition={{ delay: navLinks.length * 0.06 }}
             >
-              Hire Me 🚀
-            </motion.a>
+              <Link
+                href="/contact"
+                onClick={() => setMobileOpen(false)}
+                className="mt-4 inline-flex px-8 py-3 rounded-full font-bold text-sm"
+                style={{ background: AMBER, color: "#0c0c0e" }}
+              >
+                Hire Me
+              </Link>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
